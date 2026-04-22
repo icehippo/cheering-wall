@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>응원 메시지 보내기 🧁</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+      background: linear-gradient(135deg, #1e6bd6 0%, #0a3a8c 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #fff;
+    }
+    .card {
+      background: #fff;
+      color: #1a2a44;
+      border-radius: 24px;
+      padding: 32px 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      width: 100%;
+      max-width: 480px;
+    }
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 8px;
+    }
+    h1 { font-size: 22px; }
+    .me {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #5b6b85;
+    }
+    .me .name {
+      font-weight: 700;
+      color: #1e6bd6;
+      cursor: pointer;
+      text-decoration: underline dotted;
+    }
+    .score-badge {
+      background: linear-gradient(135deg, #ffd54a, #ff9d2c);
+      color: #4a2a00;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      min-width: 38px;
+      text-align: center;
+    }
+    .sub {
+      color: #888;
+      font-size: 14px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .sub b { color: #1e6bd6; }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: stretch;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 14px 16px;
+      font-size: 16px;
+      border: 2px solid #eee;
+      border-radius: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus { border-color: #1e6bd6; }
+    .icon-btn {
+      width: 50px;
+      border: 2px solid #eee;
+      background: #fafafa;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 22px;
+      transition: background 0.15s, border-color 0.15s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:hover { background: #f0f4ff; border-color: #1e6bd6; }
+    .icon-btn.active { background: #e8f0ff; border-color: #1e6bd6; }
+    button.send {
+      padding: 14px 22px;
+      background: #1e6bd6;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+    }
+    button.send:hover { background: #1a5cba; }
+    button.send:active { transform: scale(0.96); }
+    button.send:disabled { background: #ccc; cursor: not-allowed; }
+    .attachment {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: #f0f4ff;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: #1e6bd6;
+    }
+    .attachment img { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; }
+    .attachment .remove {
+      margin-left: auto;
+      background: none; border: none;
+      color: #999; cursor: pointer; font-size: 18px;
+    }
+    .attachment .remove:hover { color: #d33; }
+    .hint { color: #aaa; font-size: 12px; line-height: 1.6; }
+
+    /* 토스트 */
+    .toast {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      padding: 14px 24px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+      z-index: 100;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.send { background: rgba(0,0,0,0.85); color: #fff; }
+    .toast.pop {
+      background: linear-gradient(135deg, #ff5e7a, #ff9a44);
+      color: #fff;
+      font-size: 16px;
+    }
+    .toast.error { background: #d33; color: #fff; }
+
+    /* 닉네임 모달 */
+    .modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; padding: 20px;
+    }
+    .modal {
+      background: #fff; color: #1a2a44;
+      border-radius: 20px; padding: 28px;
+      width: 100%; max-width: 360px;
+      text-align: center;
+    }
+    .modal h2 { font-size: 20px; margin-bottom: 8px; }
+    .modal p { color: #888; font-size: 13px; margin-bottom: 20px; }
+    .modal input { width: 100%; padding: 14px; font-size: 16px; border: 2px solid #eee; border-radius: 12px; margin-bottom: 14px; outline: none; }
+    .modal input:focus { border-color: #1e6bd6; }
+    .modal button { width: 100%; padding: 14px; background: #1e6bd6; color: #fff; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 15px; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top-row">
+      <h1>📣 응원 보내기</h1>
+      <div class="me">
+        <span>플레이어: <span class="name" id="my-name" title="클릭하여 변경">익명</span></span>
+        <span class="score-badge" id="my-score">0</span>
+      </div>
+    </div>
+    <p class="sub">
+      메시지를 보내면 큰 화면에 컵케익으로 떠올라요.<br>
+      <b>화면에 떠 있는 응원을 그대로 따라치면 첫 입력자에게 +1점!</b> 🎯
+    </p>
+
+    <form id="form">
+      <div class="input-row">
+        <input id="msg" type="text" placeholder="응원 한마디 또는 떠있는 메시지 따라치기..." maxlength="80" autocomplete="off" autofocus />
+        <button type="button" class="icon-btn" id="attach-btn" title="이미지 첨부">📷</button>
+        <button type="submit" class="send" id="send">보내기</button>
+      </div>
+      <input type="file" id="file-input" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" />
+      <div class="attachment hidden" id="attachment">
+        <img id="att-preview" alt="" />
+        <span id="att-name">이미지 첨부됨</span>
+        <button type="button" class="remove" id="att-remove" title="제거">×</button>
+      </div>
+      <p class="hint">최대 80자 · 이미지 5MB 이하 (PNG/JPG/GIF/WEBP)</p>
+    </form>
+  </div>
+
+  <div class="toast send" id="toast-send">전송됨 ✨</div>
+  <div class="toast pop" id="toast-pop">🎉 POP! +1점</div>
+  <div class="toast error" id="toast-error">오류</div>
+
+  <div class="modal-bg" id="nick-modal">
+    <div class="modal">
+      <h2>👋 환영합니다!</h2>
+      <p>먼저 닉네임을 알려주세요 (최대 16자)</p>
+      <input id="nick-input" type="text" maxlength="16" placeholder="예: 진원" autofocus />
+      <button id="nick-save">시작하기</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // 플레이어 ID/이름 영속화
+    const STORAGE_PID = 'cw_pid';
+    const STORAGE_NAME = 'cw_name';
+    let playerId = localStorage.getItem(STORAGE_PID);
+    if (!playerId) {
+      playerId = (crypto.randomUUID && crypto.randomUUID()) ||
+        ('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+          const r = Math.random() * 16 | 0;
+          return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+        }));
+      localStorage.setItem(STORAGE_PID, playerId);
+    }
+    let myName = localStorage.getItem(STORAGE_NAME) || '';
+
+    const $ = (id) => document.getElementById(id);
+    const nickModal = $('nick-modal');
+    const nickInput = $('nick-input');
+    const myNameEl = $('my-name');
+    const myScoreEl = $('my-score');
+
+    function renderName() {
+      myNameEl.textContent = myName || '익명';
+    }
+
+    function showNickModal(prefill) {
+      nickInput.value = prefill || myName || '';
+      nickModal.classList.remove('hidden');
+      setTimeout(() => nickInput.focus(), 50);
+    }
+
+    function saveNick() {
+      const v = nickInput.value.trim().slice(0, 16);
+      if (!v) { nickInput.focus(); return; }
+      myName = v;
+      localStorage.setItem(STORAGE_NAME, myName);
+      renderName();
+      nickModal.classList.add('hidden');
+      if (socket && socket.connected) socket.emit('rename', myName);
+    }
+
+    $('nick-save').addEventListener('click', saveNick);
+    nickInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveNick(); });
+    myNameEl.addEventListener('click', () => showNickModal(myName));
+
+    // 첫 방문이면 모달 띄움
+    let socket;
+    if (!myName) {
+      showNickModal();
+    } else {
+      nickModal.classList.add('hidden');
+    }
+    renderName();
+
+    // Socket 연결
+    socket = io({ auth: { playerId, name: myName || '익명' } });
+
+    socket.on('hello', ({ score }) => {
+      myScoreEl.textContent = String(score || 0);
+    });
+
+    socket.on('youPopped', ({ score, text }) => {
+      myScoreEl.textContent = String(score);
+      const t = $('toast-pop');
+      t.textContent = `🎉 POP! "${text}" +1점`;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1800);
+    });
+
+    // 폼 동작
+    const form = $('form');
+    const input = $('msg');
+    const sendBtn = $('send');
+    const fileInput = $('file-input');
+    const attachBtn = $('attach-btn');
+    const attachment = $('attachment');
+    const attPreview = $('att-preview');
+    const attName = $('att-name');
+    const attRemove = $('att-remove');
+    let pendingImageUrl = null;
+
+    function showToast(kind, msg) {
+      const t = $('toast-' + kind);
+      if (msg) t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1400);
+    }
+
+    function clearAttachment() {
+      pendingImageUrl = null;
+      attachment.classList.add('hidden');
+      attachBtn.classList.remove('active');
+      attPreview.removeAttribute('src');
+      fileInput.value = '';
+    }
+
+    attachBtn.addEventListener('click', () => fileInput.click());
+    attRemove.addEventListener('click', clearAttachment);
+
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('error', '5MB 이하만 업로드 가능');
+        fileInput.value = '';
+        return;
+      }
+      const fd = new FormData();
+      fd.append('image', file);
+      attachBtn.disabled = true;
+      attName.textContent = '업로드 중...';
+      attachment.classList.remove('hidden');
+      try {
+        const res = await fetch('/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok || !data.url) throw new Error(data.error || 'UPLOAD_FAIL');
+        pendingImageUrl = data.url;
+        attPreview.src = data.url;
+        attName.textContent = file.name.length > 22 ? file.name.slice(0, 20) + '...' : file.name;
+        attachBtn.classList.add('active');
+      } catch (e) {
+        showToast('error', '업로드 실패: ' + e.message);
+        clearAttachment();
+      } finally {
+        attachBtn.disabled = false;
+      }
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      socket.emit('cheer', { text, imageUrl: pendingImageUrl });
+      input.value = '';
+      showToast('send');
+      clearAttachment();
+      input.focus();
+    });
+  </script>
+</body>
+</html>
